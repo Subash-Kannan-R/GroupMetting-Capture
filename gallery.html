@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uploaded Images Gallery</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 20px 0;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-bottom: 1px solid #eee;
+        }
+        .card-content {
+            padding: 15px;
+        }
+        .card-content h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            color: #222;
+        }
+        .card-content p {
+            margin: 5px 0;
+            font-size: 13px;
+            color: #666;
+        }
+        .links {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+        }
+        .links a {
+            font-size: 13px;
+            color: #1874ec;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .links a:hover {
+            text-decoration: underline;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Uploaded Images</h1>
+    <div id="loading" class="loading">Loading images from server...</div>
+    <div id="gallery" class="gallery"></div>
+
+    <script>
+        const API_BASE_URL = 'http://127.0.0.1:8080';
+
+        async function loadImages() {
+            try {
+                // Fetch all captures (this endpoint excludes photoData but gives the IDs)
+                const response = await fetch(`${API_BASE_URL}/api/captures`);
+                const captures = await response.json();
+
+                const loadingEl = document.getElementById('loading');
+                const galleryEl = document.getElementById('gallery');
+                
+                loadingEl.style.display = 'none';
+
+                if (captures.length === 0) {
+                    galleryEl.innerHTML = '<p style="grid-column: 1 / -1; text-align: center;">No images found.</p>';
+                    return;
+                }
+
+                captures.forEach(capture => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+
+                    const photoUrl = `${API_BASE_URL}/api/captures/${capture.id}/photo`;
+                    const reportUrl = `${API_BASE_URL}/api/captures/${capture.id}/report.pdf`;
+
+                    const date = new Date(capture.capturedAt).toLocaleString();
+
+                    card.innerHTML = `
+                        <img src="${photoUrl}" alt="Capture ${capture.id}" onerror="this.src='https://via.placeholder.com/250x200?text=Image+Not+Found'">
+                        <div class="card-content">
+                            <h3>Group: ${capture.groupName || 'N/A'}</h3>
+                            <p><strong>Cluster:</strong> ${capture.clusterName || 'N/A'}</p>
+                            <p><strong>Federation:</strong> ${capture.federationName || 'N/A'}</p>
+                            <p><strong>Date:</strong> ${date}</p>
+                            <div class="links">
+                                <a href="${photoUrl}" target="_blank">View Full Image</a>
+                                <a href="${reportUrl}" target="_blank">View PDF Report</a>
+                            </div>
+                        </div>
+                    `;
+                    galleryEl.appendChild(card);
+                });
+            } catch (error) {
+                console.error('Failed to load images:', error);
+                document.getElementById('loading').innerText = 'Error loading images. Make sure your backend server is running on http://127.0.0.1:8080';
+                document.getElementById('loading').style.color = 'red';
+            }
+        }
+
+        loadImages();
+    </script>
+</body>
+</html>
